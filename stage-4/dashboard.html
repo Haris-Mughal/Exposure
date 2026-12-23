@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exposure — Fleet Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #16212e;
+    --panel-2: #1d2b3c;
+    --border: #2b3d52;
+    --text: #e6edf5;
+    --muted: #93a4b8;
+    --accent: #4da3ff;
+    --accent-hover: #6db5ff;
+    --danger-bg: #3a1a1f;
+    --danger-border: #a33b48;
+    --danger-text: #ffc9cf;
+    --exploited: #ff6b6b;
+    --overdue: #f0b429;
+    --open: #57c7a3;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+  }
+  header.top {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  header.top h1 {
+    font-size: 21px;
+    font-weight: 650;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+  header.top .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .controls label {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .controls input[type="text"] {
+    flex: 1 1 260px;
+    min-width: 200px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 11px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+  .controls input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(77, 163, 255, 0.25);
+  }
+  button {
+    background: var(--accent);
+    color: #08131f;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+  button.secondary {
+    background: var(--panel-2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  button.secondary:hover { background: #24364b; }
+  .error {
+    margin-top: 16px;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger-text);
+    border-radius: 9px;
+    padding: 12px 15px;
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .card .label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .card .value {
+    font-size: 24px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .exposures-panel {
+    margin-top: 18px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px 16px;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 650;
+  }
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 14px;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  .exposures {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .exposure-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 2.2fr) minmax(90px, 1fr) minmax(70px, 0.7fr) minmax(90px, 0.8fr);
+    gap: 10px;
+    align-items: center;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  .exposure-row .package {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .exposure-row .version {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .exposure-row .due {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .exposure-row .state {
+    justify-self: start;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: lowercase;
+    border: 1px solid currentColor;
+  }
+  .state-exploited { color: var(--exploited); }
+  .state-overdue { color: var(--overdue); }
+  .state-open { color: var(--open); }
+  @media (max-width: 640px) {
+    .exposure-row {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 4px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Exposure</h1>
+    <span class="subtitle">Fleet dashboard — operations</span>
+  </header>
+
+  <section class="controls" aria-label="Dashboard controls">
+    <label for="dashboard-token-input">Ops token</label>
+    <input id="dashboard-token-input" type="text" data-testid="dashboard-token"
+           autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="Enter the ops token">
+    <button type="button" data-testid="dashboard-open">Open</button>
+    <button type="button" class="secondary" data-testid="dashboard-refresh">Refresh</button>
+  </section>
+
+  <div class="error" data-testid="dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
+  <section class="summary" id="summary-section" aria-label="Summary" hidden>
+    <div class="card">
+      <div class="label">Day</div>
+      <div class="value" data-testid="summary-day"></div>
+    </div>
+    <div class="card">
+      <div class="label">Open exposures</div>
+      <div class="value" data-testid="summary-open-exposures"></div>
+    </div>
+    <div class="card">
+      <div class="label">Overdue</div>
+      <div class="value" data-testid="summary-overdue"></div>
+    </div>
+    <div class="card">
+      <div class="label">Exploited open</div>
+      <div class="value" data-testid="summary-exploited-open"></div>
+    </div>
+    <div class="card">
+      <div class="label">Risk</div>
+      <div class="value" data-testid="summary-risk"></div>
+    </div>
+  </section>
+
+  <section class="exposures-panel" id="exposures-panel" aria-label="Exposures" hidden>
+    <div class="panel-head">
+      <h2>Open exposures</h2>
+      <div class="filter">
+        <label for="exposures-ecosystem-select">Ecosystem</label>
+        <select id="exposures-ecosystem-select" data-testid="exposures-ecosystem">
+          <option value="">All ecosystems</option>
+          <option value="plain">plain</option>
+          <option value="wren">wren</option>
+          <option value="heron">heron</option>
+          <option value="crane">crane</option>
+        </select>
+      </div>
+    </div>
+    <div class="exposures" data-testid="exposures" id="exposures"></div>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var tokenInput = document.querySelector('[data-testid="dashboard-token"]');
+  var openButton = document.querySelector('[data-testid="dashboard-open"]');
+  var refreshButton = document.querySelector('[data-testid="dashboard-refresh"]');
+  var errorBox = document.querySelector('[data-testid="dashboard-error"]');
+  var summarySection = document.getElementById('summary-section');
+  var exposuresPanel = document.getElementById('exposures-panel');
+  var ecosystemSelect = document.querySelector('[data-testid="exposures-ecosystem"]');
+  var exposuresContainer = document.querySelector('[data-testid="exposures"]');
+  var fields = {
+    day: document.querySelector('[data-testid="summary-day"]'),
+    open_exposures: document.querySelector('[data-testid="summary-open-exposures"]'),
+    overdue: document.querySelector('[data-testid="summary-overdue"]'),
+    exploited_open: document.querySelector('[data-testid="summary-exploited-open"]'),
+    risk: document.querySelector('[data-testid="summary-risk"]')
+  };
+  var FIELD_NAMES = ['day', 'open_exposures', 'overdue', 'exploited_open', 'risk'];
+
+  var generation = 0;
+  var hasSuccess = false;
+
+  function plainInteger(value, name) {
+    if (typeof value !== 'number' || !isFinite(value) || Math.floor(value) !== value) {
+      throw new Error('Invalid summary field "' + name + '"');
+    }
+    return String(value);
+  }
+
+  function clearSummary() {
+    FIELD_NAMES.forEach(function (name) {
+      fields[name].textContent = '';
+    });
+  }
+
+  function hideData() {
+    summarySection.hidden = true;
+    exposuresPanel.hidden = true;
+    clearSummary();
+    exposuresContainer.replaceChildren();
+  }
+
+  function clearError() {
+    errorBox.hidden = true;
+    errorBox.textContent = '';
+  }
+
+  function showError(message) {
+    generation += 1;
+    hasSuccess = false;
+    hideData();
+    errorBox.textContent = message || 'Unable to load the dashboard.';
+    errorBox.hidden = false;
+  }
+
+  function exposureState(row) {
+    if (row.exploited === true) return 'exploited';
+    if (row.overdue === true) return 'overdue';
+    return 'open';
+  }
+
+  function makeField(testId, text, className) {
+    var el = document.createElement('span');
+    el.setAttribute('data-testid', testId);
+    el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+
+  function renderRows(rows) {
+    var fragment = document.createDocumentFragment();
+    rows.forEach(function (row) {
+      if (!row || typeof row !== 'object') return;
+      var base = 'exposure-' + String(row.deployment_id) + '/' + String(row.advisory_id);
+      var rowEl = document.createElement('div');
+      rowEl.className = 'exposure-row';
+      rowEl.setAttribute('data-testid', base);
+
+      rowEl.appendChild(makeField(
+        base + '-package',
+        String(row.ecosystem) + ' ' + String(row.package),
+        'cell package'));
+      rowEl.appendChild(makeField(
+        base + '-version',
+        String(row.version),
+        'cell version'));
+      rowEl.appendChild(makeField(
+        base + '-due',
+        String(row.fix_by),
+        'cell due'));
+      var state = exposureState(row);
+      rowEl.appendChild(makeField(
+        base + '-state',
+        state,
+        'cell state state-' + state));
+
+      fragment.appendChild(rowEl);
+    });
+    exposuresContainer.replaceChildren(fragment);
+  }
+
+  function authHeaders(token) {
+    return {
+      'Authorization': 'Bearer ' + token,
+      'Accept': 'application/json'
+    };
+  }
+
+  function exposuresPath(ecosystem) {
+    var path = '/exposures?limit=50';
+    if (ecosystem !== '') {
+      path += '&ecosystem=' + encodeURIComponent(ecosystem);
+    }
+    return path;
+  }
+
+  function requestHeadersInit(token) {
+    return {
+      method: 'GET',
+      headers: authHeaders(token),
+      credentials: 'same-origin',
+      cache: 'no-store'
+    };
+  }
+
+  function responseMessage(response, label) {
+    return response.json().then(function (body) {
+      var detail = '';
+      if (body && body.error && typeof body.error === 'object') {
+        if (typeof body.error.message === 'string' && body.error.message) {
+          detail = body.error.message;
+        } else if (typeof body.error.code === 'string' && body.error.code) {
+          detail = body.error.code;
+        }
+      }
+      var message = label + ' failed (HTTP ' + response.status + ')';
+      if (detail) message += ': ' + detail;
+      return message;
+    }, function () {
+      return label + ' failed (HTTP ' + response.status + ')';
+    }).then(function (message) {
+      throw new Error(message);
+    });
+  }
+
+  function readJson(response, label) {
+    if (!response.ok) {
+      return responseMessage(response, label);
+    }
+    return response.json().catch(function () {
+      throw new Error(label + ' returned invalid JSON');
+    });
+  }
+
+  function parseSummary(summary) {
+    if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
+      throw new Error('Summary response is not an object');
+    }
+    var text = {};
+    FIELD_NAMES.forEach(function (name) {
+      text[name] = plainInteger(summary[name], name);
+    });
+    return text;
+  }
+
+  function parseExposures(page) {
+    if (!page || typeof page !== 'object' || !Array.isArray(page.exposures)) {
+      throw new Error('Exposures response has no exposures list');
+    }
+    return page.exposures.slice(0, 50);
+  }
+
+  function renderSuccess(summaryText, rows) {
+    hasSuccess = true;
+    clearError();
+    FIELD_NAMES.forEach(function (name) {
+      fields[name].textContent = summaryText[name];
+    });
+    renderRows(rows);
+    summarySection.hidden = false;
+    exposuresPanel.hidden = false;
+  }
+
+  function loadAll() {
+    var gen = ++generation;
+    var token = tokenInput.value;
+    var ecosystem = ecosystemSelect.value;
+    var summaryPromise = fetch('/summary', requestHeadersInit(token));
+    var exposuresPromise = fetch(exposuresPath(ecosystem), requestHeadersInit(token));
+
+    Promise.all([summaryPromise, exposuresPromise]).then(function (responses) {
+      if (gen !== generation) return null;
+      return Promise.all([
+        readJson(responses[0], 'Summary request'),
+        readJson(responses[1], 'Exposures request')
+      ]);
+    }).then(function (bodies) {
+      if (!bodies || gen !== generation) return;
+      var summaryText = parseSummary(bodies[0]);
+      var rows = parseExposures(bodies[1]);
+      if (gen !== generation) return;
+      renderSuccess(summaryText, rows);
+    }).catch(function (err) {
+      if (gen !== generation) return;
+      showError(err && err.message ? err.message : 'Unable to load the dashboard.');
+    });
+  }
+
+  function loadExposures() {
+    if (!hasSuccess) return;
+    var gen = ++generation;
+    var token = tokenInput.value;
+    var ecosystem = ecosystemSelect.value;
+    fetch(exposuresPath(ecosystem), requestHeadersInit(token)).then(function (response) {
+      if (gen !== generation) return null;
+      return readJson(response, 'Exposures request');
+    }).then(function (page) {
+      if (!page || gen !== generation) return;
+      var rows = parseExposures(page);
+      if (gen !== generation) return;
+      clearError();
+      renderRows(rows);
+      summarySection.hidden = false;
+      exposuresPanel.hidden = false;
+    }).catch(function (err) {
+      if (gen !== generation) return;
+      showError(err && err.message ? err.message : 'Unable to load exposures.');
+    });
+  }
+
+  openButton.addEventListener('click', loadAll);
+  refreshButton.addEventListener('click', loadAll);
+  ecosystemSelect.addEventListener('change', loadExposures);
+  tokenInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      loadAll();
+    }
+  });
+})();
+</script>
+</body>
+</html>
